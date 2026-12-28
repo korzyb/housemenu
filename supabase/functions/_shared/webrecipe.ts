@@ -35,13 +35,24 @@ async function isImage(url: string): Promise<boolean> {
   }
 }
 
-// Kwestia Smaku: og:image to miniatura 250×250 („…_00.jpg” / „…-00.jpg”), pełne zdjęcie ma końcówkę 01
-export async function fullKwestiaPhoto(photo: string | null): Promise<string | null> {
+// Kwestia Smaku: og:image to miniatura 250×250 („…_00.jpg”, „…-00_2.jpg”), pełne zdjęcie ma w nazwie 01
+// („…-01.jpg”, „…-01_0.jpg”). html — strona przepisu: najpewniej wziąć pełne zdjęcie, które na niej jest.
+export async function fullKwestiaPhoto(photo: string | null, html?: string): Promise<string | null> {
   if (!photo || !/kwestiasmaku\.com/.test(photo)) return photo
+  const m = photo.match(/^(.*\/)([^/]+?)([_-])00(_\d+)?\.jpg$/i)
+  if (!m) return photo
+  const [, dir, stem, sep, suffix = ''] = m
+  // Na stronie: nowsze przepisy „…-01.jpg” / „…-01_0.jpg”, starsze „…_przepis.jpg” / „…_.jpg”
+  const esc = stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const onPage = ['[_-]01(?:_\\d+)?', '_przepis', '_']
+    .map(end => html?.match(new RegExp(`files/(${esc}${end}\\.jpg)`, 'i'))?.[1])
+    .filter((f): f is string => !!f)
   const candidates = [
-    photo.replace(/(_|-)00(_0)?\.jpg$/i, (_m, sep) => `${sep}01.jpg`),
-    photo.replace(/_00(_0)?\.jpg$/i, '-01.jpg'),
-  ].filter(c => c !== photo)
+    ...onPage.map(f => dir + f),
+    `${dir}${stem}${sep}01${suffix}.jpg`,
+    `${dir}${stem}${sep}01.jpg`,
+    `${dir}${stem}-01.jpg`,
+  ].filter((c, i, all) => c !== photo && all.indexOf(c) === i)
   for (const c of candidates) {
     if (await isImage(c)) return c
   }
@@ -108,30 +119,50 @@ const cleanTitle = (t: string) => t
   .replace(/\s*[-–]?\s*przepis\s*$/i, '')
   .trim()
 
-// Najlepiej pasujący przepis ze wszystkich serwisów (przy remisie losowo — żeby źródła się przeplatały)
-export async function findWebRecipe(query: string): Promise<WebRecipe | null> {
+// Kandydaci ze wszystkich serwisów, od najlepiej pasującego (przy remisie losowo — żeby źródła się przeplatały)
+async function rankedCandidates(query: string, minScore: number) {
   const lists = await Promise.all([
     searchKwestia(query),
     ...WP_SOURCES.map(s => searchWordPress(s.base, s.source, query)),
   ])
   const ranked = lists.flat()
     .map(c => ({ ...c, score: matchScore(query, c.title) }))
-    .filter(c => c.score >= 0.6)
+    .filter(c => c.score >= minScore)
     .sort((a, b) => b.score - a.score)
   // Prawie równie dobre trafienia (różnica ≤ 0.05) — kolejność losowa, żeby nie zawsze wygrywał ten sam serwis
   const best = ranked[0]?.score ?? 0
   const top = ranked.filter(c => c.score >= best - 0.05).sort(() => Math.random() - 0.5)
-  const order = [...top, ...ranked.filter(c => !top.includes(c))]
+  return [...top, ...ranked.filter(c => !top.includes(c))]
+}
 
-  for (const c of order.slice(0, 3)) {
-    const page = await getText(c.url)
-    if (!page) continue
-    const title = cleanTitle(meta(page, 'og:title') ?? c.title)
-    const og = meta(page, 'og:image')
-    const photo = c.source === 'kwestiasmaku.pl' ? await fullKwestiaPhoto(og) : await fullWpPhoto(og)
-    return { name: title || c.title, url: c.url, photo_url: photo, source: c.source }
+// Strona przepisu → nazwa ze strony, link, pełne zdjęcie (null — strona nie odpowiada)
+async function pageRecipe(c: Candidate): Promise<WebRecipe | null> {
+  const page = await getText(c.url)
+  if (!page) return null
+  const title = cleanTitle(meta(page, 'og:title') ?? c.title)
+  const og = meta(page, 'og:image')
+  const photo = c.source === 'kwestiasmaku.pl' ? await fullKwestiaPhoto(og, page) : await fullWpPhoto(og)
+  return { name: title || c.title, url: c.url, photo_url: photo, source: c.source }
+}
+
+// Najlepiej pasujący przepis ze wszystkich serwisów
+export async function findWebRecipe(query: string): Promise<WebRecipe | null> {
+  for (const c of (await rankedCandidates(query, 0.6)).slice(0, 3)) {
+    const r = await pageRecipe(c)
+    if (r) return r
   }
   return null
+}
+
+// Kilka różnych przepisów na to danie (do wyboru w karuzeli), ze zdjęciem; najpierw z różnych serwisów.
+// minScore niższy niż w findWebRecipe — przy nazwach rozpoznanych ze zdjęcia lepiej pokazać coś bliskiego niż nic.
+export async function findWebCandidates(query: string, n = 3, minScore = 0.5): Promise<WebRecipe[]> {
+  const ranked = await rankedCandidates(query, minScore)
+  const seen = new Set<string>()
+  const firstPerSource = ranked.filter(c => !seen.has(c.source) && !!seen.add(c.source))
+  const order = [...firstPerSource, ...ranked.filter(c => !firstPerSource.includes(c))]
+  const pages = await Promise.all(order.slice(0, n + 2).map(pageRecipe))
+  return pages.filter((r): r is WebRecipe => !!r && !!r.photo_url).slice(0, n)
 }
 
 // Układ 3 propozycji: dwie pierwsze z bazy użytkownika, trzecia z sieci.

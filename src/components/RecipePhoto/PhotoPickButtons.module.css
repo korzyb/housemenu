@@ -1,0 +1,29 @@
+/* Jak .quickBtn na liście zakupów */
+.btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid hsla(268, 90%, 75%, 0.45);
+  background: linear-gradient(180deg, hsla(236, 38%, 24%, 0.75), hsla(238, 40%, 14%, 0.85));
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  box-shadow: 0 0 12px hsla(268, 95%, 65%, 0.3);
+}
+
+.btn:active {
+  background: hsla(262, 60%, 40%, 0.6);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn svg {
+  width: 21px;
+  height: 21px;
+}

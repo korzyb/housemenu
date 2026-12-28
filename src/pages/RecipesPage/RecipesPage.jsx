@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useRecipes } from '../../hooks/useRecipes'
 import { isThermomix, THERMOMIX_TAG } from '../../lib/recipes'
+import PhotoPickButtons from '../../components/RecipePhoto/PhotoPickButtons'
 import RecipeCard from './RecipeCard'
 import styles from './RecipesPage.module.css'
 
@@ -97,11 +98,15 @@ export default function RecipesPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className="page-title">Przepisy</h1>
-        <button
-          className={styles.addBtn}
-          onClick={() => navigate('/recipes/new')}
-          aria-label="Dodaj przepis"
-        >+</button>
+        <span className={styles.headerBtns}>
+          {/* Przepis ze zdjęcia — odczyt rusza w formularzu (File przechodzi przez history.state) */}
+          <PhotoPickButtons onPick={files => navigate('/recipes/new', { state: { photoFiles: files } })} />
+          <button
+            className={styles.addBtn}
+            onClick={() => navigate('/recipes/new')}
+            aria-label="Dodaj przepis"
+          >+</button>
+        </span>
       </header>
 
       <div className={styles.searchBar}>

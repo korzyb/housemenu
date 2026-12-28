@@ -19,6 +19,12 @@ export async function storeRecipePhoto(supabase, recipeId) {
   return error ? null : data?.photo_url ?? null
 }
 
+// Zdjęcie z aplikacji (wycięte ze strony książki / zrobione przez użytkownika) jako base64 → magazyn + photo_url
+export async function storeRecipePhotoData(supabase, recipeId, data) {
+  const { data: res, error } = await supabase.functions.invoke('store-photo', { body: { recipeId, data } })
+  return error ? null : res?.photo_url ?? null
+}
+
 function safeHost(url) {
   try { return url ? new URL(url).hostname : '' } catch { return '' }
 }

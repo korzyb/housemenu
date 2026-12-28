@@ -10,7 +10,11 @@
   margin-bottom: 18px;
 }
 
-
+.headerBtns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 
 .addBtn {
   width: 44px;
