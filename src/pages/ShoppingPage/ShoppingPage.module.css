@@ -252,13 +252,18 @@
   width: calc(min(430px, 100vw));
   padding: 0 16px;
   z-index: 30;
-}
-
-.addPill {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 6px 6px 20px;
+}
+
+.addPill {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
   border-radius: 999px;
   background: linear-gradient(180deg, hsla(236, 38%, 24%, 0.75), hsla(238, 40%, 14%, 0.85));
 }
@@ -279,8 +284,8 @@
 }
 
 .addBtn {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   border: none;
   background: var(--gradient-accent);
@@ -297,41 +302,28 @@
   height: 20px;
 }
 
-/* 📷 lista ze zdjęcia — obok „+” */
-.cameraBtn {
-  width: 42px;
-  height: 42px;
+/* Szybkie ścieżki obok pola: 🎤 dyktowanie, 🖼 galeria, 📷 aparat — tej samej wysokości co pole */
+.quickBtn {
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   border: 1px solid hsla(268, 90%, 75%, 0.45);
-  background: hsla(262, 60%, 35%, 0.35);
+  background: linear-gradient(180deg, hsla(236, 38%, 24%, 0.75), hsla(238, 40%, 14%, 0.85));
   color: var(--color-text);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 0 12px hsla(268, 95%, 65%, 0.3);
 }
 
-.cameraBtn svg {
+.quickBtn:active {
+  background: hsla(262, 60%, 40%, 0.6);
+}
+
+.quickBtn svg {
   width: 21px;
   height: 21px;
-}
-
-/* Wybór: aparat / galeria */
-.photoMenu {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px 20px 4px;
-}
-
-.photoMenuHint {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--color-text-muted);
-}
-
-.photoMenuSecondary {
-  padding: 14px 16px;
 }
 
 /* ═══════════════════════════════════════════════════════
