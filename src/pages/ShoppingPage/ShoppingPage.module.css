@@ -316,6 +316,24 @@
   height: 21px;
 }
 
+/* Wybór: aparat / galeria */
+.photoMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 20px 4px;
+}
+
+.photoMenuHint {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.photoMenuSecondary {
+  padding: 14px 16px;
+}
+
 /* ═══════════════════════════════════════════════════════
    Tryb sklepowy (pełny ekran, bez checkboxów — tap = przekreślenie)
    ═══════════════════════════════════════════════════════ */

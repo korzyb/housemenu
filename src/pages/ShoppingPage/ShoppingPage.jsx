@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useShoppingList } from '../../hooks/useShoppingList'
 import { addResultText } from '../../lib/shoppingActions'
 import Toast from '../../components/Toast/Toast'
+import BottomSheet from '../../components/BottomSheet/BottomSheet'
 import PhotoListSheet from './PhotoListSheet'
 import { getWeekStart, toDateString, getWeekRange } from '../../lib/dates'
 import { categoryEmoji, categoryOrder } from '../../lib/shopping'
@@ -43,8 +44,22 @@ export default function ShoppingPage() {
   const { items, loading, addItem, addFromPhoto, toggleItem, removeItem, clearChecked, clearAll, generateFromMealPlan, hasOpenAutoItems } =
     useShoppingList()
   // Lista ze zdjęcia: wybrany plik → okno odczytu i podglądu (PhotoListSheet)
-  const photoInput = useRef(null)
+  const cameraInput = useRef(null)
+  const galleryInput = useRef(null)
+  const [photoMenu, setPhotoMenu] = useState(false) // wybór: aparat / galeria
   const [photo, setPhoto] = useState(null)
+
+  function pickPhoto(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (f) setPhoto(f)
+  }
+
+  // Okno wyboru zamykamy przed otwarciem aparatu / galerii (click() musi być w obsłudze kliknięcia)
+  function openPicker(input) {
+    setPhotoMenu(false)
+    input.current?.click()
+  }
   const [toast, setToast] = useState(null) // { message, warn }
   const clearToast = useCallback(() => setToast(null), [])
 
@@ -361,15 +376,10 @@ export default function ShoppingPage() {
             onChange={e => setInputVal(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleAdd()}
           />
-          {/* Bez atrybutu capture — Android pokazuje wybór: aparat albo galeria */}
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPhoto(f) }}
-          />
-          <button className={styles.cameraBtn} onClick={() => photoInput.current?.click()} type="button" aria-label="Dodaj produkty ze zdjęcia">
+          {/* Nowy selektor zdjęć Androida nie pokazuje aparatu — dlatego dwa pola: z capture (aparat) i bez (galeria) */}
+          <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={pickPhoto} />
+          <input ref={galleryInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
+          <button className={styles.cameraBtn} onClick={() => setPhotoMenu(true)} type="button" aria-label="Dodaj produkty ze zdjęcia">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4A1.5 1.5 0 0 1 9.9 5h4.2a1.5 1.5 0 0 1 1.3.6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></svg>
           </button>
           <button className={styles.addBtn} onClick={handleAdd} type="button" aria-label="Dodaj produkt">
@@ -378,6 +388,13 @@ export default function ShoppingPage() {
         </div>
       </div>
 
+      <BottomSheet isOpen={photoMenu} onClose={() => setPhotoMenu(false)} title="📷 Produkty ze zdjęcia">
+        <div className={styles.photoMenu}>
+          <p className={styles.photoMenuHint}>Kartka z listą, zrzut ekranu wiadomości albo składniki z przepisu.</p>
+          <button className="btn-primary" onClick={() => openPicker(cameraInput)} type="button">📸 Zrób zdjęcie</button>
+          <button className={`btn-glow ${styles.photoMenuSecondary}`} onClick={() => openPicker(galleryInput)} type="button">🖼 Wybierz z galerii</button>
+        </div>
+      </BottomSheet>
       {photo && <PhotoListSheet file={photo} onClose={() => setPhoto(null)} onAdd={handlePhotoAdd} />}
       <Toast message={toast?.message} warn={toast?.warn} onClose={clearToast} />
     </div>
