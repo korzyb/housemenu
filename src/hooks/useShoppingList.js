@@ -40,7 +40,7 @@ export function useShoppingList() {
     return { data, error }
   }
 
-  // Produkty ze zdjęcia: zawsze dopisanie (łączenie i sumowanie z listą); jak dopisane ręcznie — generowanie z planu ich nie usuwa
+  // Produkty ze zdjęcia / z dyktowania: zawsze dopisanie (łączenie i sumowanie z listą); jak dopisane ręcznie — generowanie z planu ich nie usuwa
   async function addFromPhoto(raw) {
     const res = await addIngredientsToList(raw, { mode: 'append', source: 'manual' })
     fetchItems()

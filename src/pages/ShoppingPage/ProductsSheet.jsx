@@ -2,31 +2,46 @@ import { useState, useEffect } from 'react'
 import BottomSheet from '../../components/BottomSheet/BottomSheet'
 import { invokeAi } from '../../lib/ai'
 import { shrinkImage } from '../../lib/photo'
-import styles from './PhotoListSheet.module.css'
+import styles from './ProductsSheet.module.css'
 
-// Odczyt zdjęcia (Edge Function shopping-from-photo) + podgląd: rozpoznane produkty do odznaczenia / poprawienia.
-// Renderuj warunkowo ({file && <PhotoListSheet file={file} …/>}) — odczyt rusza przy pojawieniu się okna.
-// onAdd(items) — zaznaczone pozycje [{ name, amount, unit }]; dopisanie do listy robi strona Zakupów.
-async function readPhoto(file) {
-  const img = await shrinkImage(file)
+// Produkty ze zdjęcia albo z dyktowania → podgląd: rozpoznane pozycje do odznaczenia / poprawienia.
+// Odczyt robi Edge Function shopping-from-photo (zdjęcie albo tekst). Dopisanie do listy robi strona Zakupów.
+// source: { type: 'photo', file } | { type: 'voice', text }
+// Renderuj warunkowo ({source && <ProductsSheet source={source} …/>}) — odczyt rusza przy pojawieniu się okna.
+async function readProducts(source) {
+  if (source.type === 'voice') {
+    const { data, error } = await invokeAi('shopping-from-photo', { text: source.text })
+    return { preview: null, error, items: data?.items ?? [] }
+  }
+  const img = await shrinkImage(source.file)
   const { data, error } = await invokeAi('shopping-from-photo', { image: img.data, mimeType: img.mimeType })
-  return { preview: img.preview, error, items: (data?.items ?? []).map((i, k) => ({ ...i, key: k, on: true })) }
+  return { preview: img.preview, error, items: data?.items ?? [] }
+}
+
+const TEXTS = {
+  photo: { title: '📷 Produkty ze zdjęcia', reading: 'Odczytuję zdjęcie…', empty: 'Nie znalazłem produktów na zdjęciu. Spróbuj z bliższego kadru albo przy lepszym świetle.' },
+  voice: { title: '🎤 Produkty z dyktowania', reading: 'Rozpoznaję produkty…', empty: 'Nie rozpoznałem produktów. Spróbuj jeszcze raz, np. „dwa litry mleka, chleb i trzy cebule”.' },
 }
 
 const amountText = i => [i.amount, i.unit].filter(Boolean).join(' ')
+const productsLabel = n => `${n} ${n === 1 ? 'produkt' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'produkty' : 'produktów'}`
 
-export default function PhotoListSheet({ file, onClose, onAdd }) {
+export default function ProductsSheet({ source, onClose, onAdd }) {
   const [state, setState] = useState({ loading: true, preview: null, error: null, items: [] })
   const [busy, setBusy] = useState(false)
+  const t = TEXTS[source.type]
 
   useEffect(() => {
     let stale = false
     let preview = null
-    readPhoto(file)
-      .then(r => { preview = r.preview; if (!stale) setState({ loading: false, ...r }) })
-      .catch(() => { if (!stale) setState({ loading: false, preview: null, error: 'Nie udało się wczytać zdjęcia.', items: [] }) })
+    readProducts(source)
+      .then(r => {
+        preview = r.preview
+        if (!stale) setState({ loading: false, ...r, items: r.items.map((i, k) => ({ ...i, key: k, on: true })) })
+      })
+      .catch(() => { if (!stale) setState({ loading: false, preview: null, error: 'Nie udało się odczytać.', items: [] }) })
     return () => { stale = true; if (preview) URL.revokeObjectURL(preview) }
-  }, [file])
+  }, [source])
 
   const { loading, preview, error, items } = state
   const chosen = items.filter(i => i.on && i.name.trim())
@@ -39,18 +54,18 @@ export default function PhotoListSheet({ file, onClose, onAdd }) {
   }
 
   return (
-    <BottomSheet isOpen onClose={() => !busy && onClose()} title="📷 Produkty ze zdjęcia">
+    <BottomSheet isOpen onClose={() => !busy && onClose()} title={t.title}>
       <div className={styles.content}>
         {loading && (
           <div className={styles.reading}>
             <span className={styles.spinner} />
-            <p>Odczytuję zdjęcie…</p>
+            <p>{t.reading}</p>
           </div>
         )}
 
         {!loading && (error || !items.length) && (
           <div className={styles.empty}>
-            <p>{error || 'Nie znalazłem produktów na zdjęciu. Spróbuj z bliższego kadru albo przy lepszym świetle.'}</p>
+            <p>{error || t.empty}</p>
             <button className={`btn-glow ${styles.secondary}`} onClick={onClose} type="button">Zamknij</button>
           </div>
         )}
@@ -59,8 +74,9 @@ export default function PhotoListSheet({ file, onClose, onAdd }) {
           <>
             <div className={styles.head}>
               {preview && <img src={preview} alt="" className={styles.thumb} />}
-              <p className={styles.hint}>Odznacz albo popraw, co się nie zgadza. Produkty dopiszą się do listy i zsumują z tym, co już na niej jest.</p>
+              {source.type === 'voice' && <p className={styles.said}>„{source.text}”</p>}
             </div>
+            <p className={styles.hint}>Odznacz albo popraw, co się nie zgadza. Produkty dopiszą się do listy i zsumują z tym, co już na niej jest.</p>
 
             <div className={styles.list}>
               {items.map(i => (
@@ -85,7 +101,7 @@ export default function PhotoListSheet({ file, onClose, onAdd }) {
             </div>
 
             <button className="btn-primary" onClick={add} disabled={busy || !chosen.length} type="button">
-              {busy ? 'Dodaję…' : `Dodaj ${chosen.length} ${chosen.length === 1 ? 'produkt' : chosen.length % 10 >= 2 && chosen.length % 10 <= 4 && (chosen.length % 100 < 12 || chosen.length % 100 > 14) ? 'produkty' : 'produktów'}`}
+              {busy ? 'Dodaję…' : `Dodaj ${productsLabel(chosen.length)}`}
             </button>
           </>
         )}

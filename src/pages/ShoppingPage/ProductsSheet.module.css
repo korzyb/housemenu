@@ -57,6 +57,17 @@
   flex-shrink: 0;
 }
 
+.head:empty {
+  display: none;
+}
+
+.said {
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--color-text);
+}
+
 .hint {
   font-size: 13px;
   line-height: 1.4;
