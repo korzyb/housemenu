@@ -297,6 +297,25 @@
   height: 20px;
 }
 
+/* 📷 lista ze zdjęcia — obok „+” */
+.cameraBtn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid hsla(268, 90%, 75%, 0.45);
+  background: hsla(262, 60%, 35%, 0.35);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cameraBtn svg {
+  width: 21px;
+  height: 21px;
+}
+
 /* ═══════════════════════════════════════════════════════
    Tryb sklepowy (pełny ekran, bez checkboxów — tap = przekreślenie)
    ═══════════════════════════════════════════════════════ */

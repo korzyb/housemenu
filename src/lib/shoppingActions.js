@@ -71,7 +71,8 @@ export async function ingredientsFromMeals(meals) {
 }
 
 // mode: 'append' — dopisz i zsumuj z listą; 'replace' — usuń poprzednie pozycje z planu ('auto') i wstaw od nowa
-export async function addIngredientsToList(raw, { mode = 'append' } = {}) {
+// source: 'auto' — z planu (znika przy ponownym generowaniu); 'manual' — dopisane (np. ze zdjęcia), zostaje
+export async function addIngredientsToList(raw, { mode = 'append', source = 'auto' } = {}) {
   const clean = raw.filter(i => i?.name?.trim())
   if (!clean.length) return { error: null, added: 0, updated: 0, aiUsed: false }
 
@@ -115,7 +116,7 @@ export async function addIngredientsToList(raw, { mode = 'append' } = {}) {
       amount: item.amount,
       category: item.category,
       sort_order: maxOrder + 1 + i,
-      source: 'auto',
+      source,
     }))
 
   const results = await Promise.all([

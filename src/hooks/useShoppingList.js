@@ -40,6 +40,13 @@ export function useShoppingList() {
     return { data, error }
   }
 
+  // Produkty ze zdjęcia: zawsze dopisanie (łączenie i sumowanie z listą); jak dopisane ręcznie — generowanie z planu ich nie usuwa
+  async function addFromPhoto(raw) {
+    const res = await addIngredientsToList(raw, { mode: 'append', source: 'manual' })
+    fetchItems()
+    return res
+  }
+
   // Zmiany od razu na ekranie (bez czekania na bazę); przy błędzie — odświeżenie z bazy
   async function toggleItem(id) {
     const item = items.find(i => i.id === id)
@@ -132,6 +139,7 @@ export function useShoppingList() {
     loading,
     error,
     addItem,
+    addFromPhoto,
     toggleItem,
     removeItem,
     clearChecked,

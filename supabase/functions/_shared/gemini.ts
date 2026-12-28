@@ -31,6 +31,8 @@ type GeminiRequest = {
   thinkingBudget?: number
   json?: boolean
   timeoutMs?: number
+  // Zdjęcia do odczytania (np. kartka z zakupami): base64 bez prefiksu data:
+  images?: { mimeType: string; data: string }[]
 }
 
 // Czas oczekiwania z odpowiedzi 429 (details[].retryDelay, np. "23s")
@@ -67,7 +69,10 @@ function request(model: string, req: GeminiRequest, key: string) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...(req.systemInstruction && { systemInstruction: { parts: [{ text: req.systemInstruction }] } }),
-        contents: [{ parts: [{ text: req.prompt }] }],
+        contents: [{ parts: [
+          ...(req.images ?? []).map(i => ({ inline_data: { mime_type: i.mimeType, data: i.data } })),
+          { text: req.prompt },
+        ] }],
         generationConfig: {
           temperature: req.temperature ?? 0.7,
           maxOutputTokens: req.maxOutputTokens ?? 2048,

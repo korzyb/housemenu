@@ -1,6 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useShoppingList } from '../../hooks/useShoppingList'
+import { addResultText } from '../../lib/shoppingActions'
+import Toast from '../../components/Toast/Toast'
+import PhotoListSheet from './PhotoListSheet'
 import { getWeekStart, toDateString, getWeekRange } from '../../lib/dates'
 import { categoryEmoji, categoryOrder } from '../../lib/shopping'
 import { getShopListSize } from '../../lib/preferences'
@@ -37,8 +40,21 @@ function plural(n, one, few, many) {
 }
 
 export default function ShoppingPage() {
-  const { items, loading, addItem, toggleItem, removeItem, clearChecked, clearAll, generateFromMealPlan, hasOpenAutoItems } =
+  const { items, loading, addItem, addFromPhoto, toggleItem, removeItem, clearChecked, clearAll, generateFromMealPlan, hasOpenAutoItems } =
     useShoppingList()
+  // Lista ze zdjęcia: wybrany plik → okno odczytu i podglądu (PhotoListSheet)
+  const photoInput = useRef(null)
+  const [photo, setPhoto] = useState(null)
+  const [toast, setToast] = useState(null) // { message, warn }
+  const clearToast = useCallback(() => setToast(null), [])
+
+  async function handlePhotoAdd(raw) {
+    const res = await addFromPhoto(raw)
+    setPhoto(null)
+    setToast(res.error
+      ? { message: 'Nie udało się dodać produktów. Spróbuj ponownie.', warn: true }
+      : { message: addResultText(res), warn: false })
+  }
   const [confirmClear, setConfirmClear] = useState(false)
   const clearBoxRef = useRef(null)
   // Potwierdzenie „Usuń całą listę” rozwija się w dół — przewiń, żeby przyciski były nad paskiem „Dodaj produkt”
@@ -345,11 +361,25 @@ export default function ShoppingPage() {
             onChange={e => setInputVal(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleAdd()}
           />
+          {/* Bez atrybutu capture — Android pokazuje wybór: aparat albo galeria */}
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPhoto(f) }}
+          />
+          <button className={styles.cameraBtn} onClick={() => photoInput.current?.click()} type="button" aria-label="Dodaj produkty ze zdjęcia">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4A1.5 1.5 0 0 1 9.9 5h4.2a1.5 1.5 0 0 1 1.3.6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          </button>
           <button className={styles.addBtn} onClick={handleAdd} type="button" aria-label="Dodaj produkt">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
           </button>
         </div>
       </div>
+
+      {photo && <PhotoListSheet file={photo} onClose={() => setPhoto(null)} onAdd={handlePhotoAdd} />}
+      <Toast message={toast?.message} warn={toast?.warn} onClose={clearToast} />
     </div>
   )
 }
